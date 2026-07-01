@@ -232,7 +232,7 @@ class _FullPageView extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text(
                 ayah.arabic,
-                style: arabicStyle(size: 22),
+                style: quranArabicStyle(size: 22),
                 textAlign: TextAlign.right,
                 textDirection: TextDirection.rtl,
               ),

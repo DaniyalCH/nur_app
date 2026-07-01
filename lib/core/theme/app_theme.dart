@@ -22,6 +22,15 @@ class AppColors {
 TextStyle arabicStyle({double size = 24, Color color = AppColors.arabicText, double height = 2.2}) =>
     TextStyle(fontFamily: 'Scheherazade New', fontSize: size, color: color, height: height, decoration: TextDecoration.none);
 
+TextStyle quranArabicStyle({double size = 24, Color color = const Color.fromARGB(255, 11, 28, 44), double height = 2.2}) => TextStyle(
+  fontFamily: 'Scheherazade New',
+  fontSize: size,
+  color: color,
+  height: height,
+  decoration: TextDecoration.none,
+  fontWeight: FontWeight.w600,
+);
+
 TextStyle urduStyle({double size = 18, Color color = AppColors.textPrimary, double height = 2.4}) =>
     TextStyle(fontFamily: 'Noto Nastaliq Urdu', fontSize: size, color: color, height: height, decoration: TextDecoration.none);
 

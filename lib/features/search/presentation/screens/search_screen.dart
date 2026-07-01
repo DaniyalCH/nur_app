@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -154,14 +155,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> with SingleTickerPr
         onChanged: (t) => setState(() => _activeTab = t),
       ),
       const SizedBox(height: 20),
-      // Quran results
+      // Quran results first
       if (_activeTab != 'hadith' && quran.isNotEmpty) ...[
         const SectionLabel(label: 'The Holy Quran', color: AppColors.quranGreen),
         const SizedBox(height: 14),
         ...quran.map((q) => _QuranResultCard(data: q as Map<String, dynamic>)),
         const SizedBox(height: 20),
       ],
-      // Hadith results
+      // Hadith results second
       if (_activeTab != 'quran' && hadith.isNotEmpty) ...[
         const SectionLabel(label: 'Hadith', color: AppColors.hadithBlue),
         const SizedBox(height: 14),
@@ -190,13 +191,16 @@ class _ResultTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(children: [
-      _T(label: 'All (\${quranCount + hadithCount})', id: 'all', active: active, onTap: onChanged),
-      const SizedBox(width: 8),
-      _T(label: 'Quran (\$quranCount)', id: 'quran', active: active, onTap: onChanged, color: AppColors.quranGreen),
-      const SizedBox(width: 8),
-      _T(label: 'Hadith (\$hadithCount)', id: 'hadith', active: active, onTap: onChanged, color: AppColors.hadithBlue),
-    ]);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        _T(label: 'All (${quranCount + hadithCount})', id: 'all', active: active, onTap: onChanged),
+        const SizedBox(width: 8),
+        _T(label: 'Quran ($quranCount)', id: 'quran', active: active, onTap: onChanged, color: AppColors.quranGreen),
+        const SizedBox(width: 8),
+        _T(label: 'Hadith ($hadithCount)', id: 'hadith', active: active, onTap: onChanged, color: AppColors.hadithBlue),
+      ]),
+    );
   }
 }
 
@@ -227,7 +231,7 @@ class _QuranResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // final lang = Localizations.localeOf(context).languageCode;
+    final surahName = (data['surahName'] ?? '').toString();
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(20),
@@ -237,9 +241,15 @@ class _QuranResultCard extends StatelessWidget {
         border: Border(left: const BorderSide(color: AppColors.quranGreen, width: 3)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Text(data['surah'] ?? '', style: const TextStyle(fontSize: 14, color: AppColors.quranGreen, fontFamily: 'Cinzel', fontWeight: FontWeight.w600)),
-          const Spacer(),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(data['surah'] ?? 'Surah ${data['surahNumber'] ?? ""}', style: const TextStyle(fontSize: 14, color: AppColors.quranGreen, fontFamily: 'Cinzel', fontWeight: FontWeight.w600)),
+            if (surahName.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(surahName, style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontFamily: 'Lato')),
+            ],
+          ])),
+          const SizedBox(width: 8),
           const _Label(text: 'QURAN', color: AppColors.quranGreen),
         ]),
         const SizedBox(height: 12),
@@ -247,10 +257,23 @@ class _QuranResultCard extends StatelessWidget {
           Text(data['arabic'], style: arabicStyle(size: 22), textAlign: TextAlign.right, textDirection: TextDirection.rtl),
         const SizedBox(height: 10),
         Text('"${data['translation'] ?? ""}"', style: const TextStyle(fontSize: 15, color: AppColors.textSecondary, fontFamily: 'Merriweather', height: 1.8, fontStyle: FontStyle.italic)),
-        if ((data['relevance'] ?? '').isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Text('↳ \${data["relevance"]}', style: const TextStyle(fontSize: 13, color: AppColors.textMuted, fontFamily: 'Lato', height: 1.5)),
+        if ((data['ayahNumber'] ?? '').toString().isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text('Ayah ${data['ayahNumber']}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontFamily: 'Lato')),
         ],
+        if ((data['relevance'] ?? '').toString().isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text('↳ ${data['relevance']}', style: const TextStyle(fontSize: 13, color: AppColors.textMuted, fontFamily: 'Lato', height: 1.5)),
+        ],
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: IconButton(
+            tooltip: 'Copy ayah',
+            icon: const Icon(Icons.copy, size: 18, color: AppColors.gold),
+            onPressed: () => _copyToClipboard(context, _buildQuranCopyText(data), 'ayah'),
+          ),
+        ),
       ]),
     );
   }
@@ -262,7 +285,6 @@ class _HadithResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-   // final lang = Localizations.localeOf(context).languageCode;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(20),
@@ -272,17 +294,19 @@ class _HadithResultCard extends StatelessWidget {
         border: Border(left: const BorderSide(color: AppColors.hadithBlue, width: 3)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Text(data['collection'] ?? '', style: const TextStyle(fontSize: 14, color: AppColors.hadithBlue, fontFamily: 'Merriweather', fontWeight: FontWeight.w600)),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(data['collection'] ?? '', style: const TextStyle(fontSize: 14, color: AppColors.hadithBlue, fontFamily: 'Merriweather', fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text(data['reference'] ?? '', style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontFamily: 'Lato')),
+          ])),
           const SizedBox(width: 8),
-          Text(data['reference'] ?? '', style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontFamily: 'Lato')),
-          const Spacer(),
           if ((data['grade'] ?? '').isNotEmpty)
             _Label(text: data['grade'], color: data['grade'] == 'Sahih' ? AppColors.quranGreen : AppColors.gold),
         ]),
-        if ((data['narrator'] ?? '').isNotEmpty) ...[
+        if ((data['narrator'] ?? '').toString().isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text('Narrated by \${data["narrator"]}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontFamily: 'Lato', fontStyle: FontStyle.italic)),
+          Text('Narrated by ${data['narrator']}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted, fontFamily: 'Lato', fontStyle: FontStyle.italic)),
         ],
         if ((data['arabic'] ?? '').isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -290,10 +314,19 @@ class _HadithResultCard extends StatelessWidget {
         ],
         const SizedBox(height: 10),
         Text(data['text'] ?? '', style: const TextStyle(fontSize: 15, color: AppColors.textSecondary, fontFamily: 'Merriweather', height: 1.8)),
-        if ((data['relevance'] ?? '').isNotEmpty) ...[
+        if ((data['relevance'] ?? '').toString().isNotEmpty) ...[
           const SizedBox(height: 10),
-          Text('↳ \${data["relevance"]}', style: const TextStyle(fontSize: 13, color: AppColors.textMuted, fontFamily: 'Lato', height: 1.5)),
+          Text('↳ ${data['relevance']}', style: const TextStyle(fontSize: 13, color: AppColors.textMuted, fontFamily: 'Lato', height: 1.5)),
         ],
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: IconButton(
+            tooltip: 'Copy hadith',
+            icon: const Icon(Icons.copy, size: 18, color: AppColors.hadithBlue),
+            onPressed: () => _copyToClipboard(context, _buildHadithCopyText(data), 'hadith'),
+          ),
+        ),
       ]),
     );
   }
@@ -307,5 +340,39 @@ class _Label extends StatelessWidget {
     decoration: BoxDecoration(border: Border.all(color: color.withValues(alpha: 0.5)), borderRadius: BorderRadius.circular(20)),
     child: Text(text, style: TextStyle(fontSize: 11, color: color, fontFamily: 'Lato', letterSpacing: 1, fontWeight: FontWeight.w700)),
   );
+}
+
+void _copyToClipboard(BuildContext context, String text, String label) {
+  Clipboard.setData(ClipboardData(text: text));
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Copied $label')));
+}
+
+String _buildQuranCopyText(Map<String, dynamic> data) {
+  final surahNumber = data['surahNumber'] ?? '';
+  final surahName = (data['surahName'] ?? '').toString();
+  final ayahNumber = data['ayahNumber'] ?? '';
+  final arabic = (data['arabic'] ?? '').toString();
+  final translation = (data['translation'] ?? '').toString();
+  final surahLine = surahName.isNotEmpty ? 'Surah $surahNumber ($surahName)' : 'Surah $surahNumber';
+  return '$surahLine\nAyah $ayahNumber\n\nArabic:\n$arabic\n\nTranslation:\n$translation';
+}
+
+String _buildHadithCopyText(Map<String, dynamic> data) {
+  final collection = (data['collection'] ?? '').toString();
+  final reference = (data['reference'] ?? '').toString();
+  final narrator = (data['narrator'] ?? '').toString();
+  final arabic = (data['arabic'] ?? '').toString();
+  final text = (data['text'] ?? '').toString();
+  final grade = (data['grade'] ?? '').toString();
+
+  final lines = <String>[
+    if (collection.isNotEmpty) 'Collection: $collection',
+    if (reference.isNotEmpty) 'Reference: $reference',
+    if (narrator.isNotEmpty) 'Narrated by: $narrator',
+    if (grade.isNotEmpty) 'Grade: $grade',
+    if (arabic.isNotEmpty) '\nArabic:\n$arabic',
+    if (text.isNotEmpty) '\nEnglish:\n$text',
+  ];
+  return lines.join('\n');
 }
 

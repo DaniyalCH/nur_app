@@ -338,12 +338,12 @@ class _MushafPage extends StatelessWidget {
                 textAlign: TextAlign.right,
                 textDirection: TextDirection.rtl,
                 text: TextSpan(
-                  style: const TextStyle(fontFamily: 'Scheherazade New', fontSize: 20, color: Color(0xFF1A0A00), height: 2.0),
+                  style: quranArabicStyle(size: 20, color: const Color(0xFFFFF3C4), height: 2.0),
                   children: [
                     TextSpan(text: ayah.arabic),
                     TextSpan(
                       text: ' ﴿${ayah.ayahNumber}﴾ ',
-                      style: const TextStyle(fontSize: 18, color: Color(0xFF8A5000)),
+                      style: const TextStyle(fontSize: 18, color: Color(0xFFFFE082), fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),

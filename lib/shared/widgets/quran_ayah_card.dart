@@ -55,7 +55,7 @@ class QuranAyahCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
           child: Text(
             ayah.arabic,
-            style: arabicStyle(size: 24),
+            style: quranArabicStyle(size: 24),
             textAlign: TextAlign.right,
             textDirection: TextDirection.rtl,
           ),
